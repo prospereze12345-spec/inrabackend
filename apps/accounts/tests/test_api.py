@@ -11,6 +11,11 @@ PASSWORD = "S0mething-Strong!42"
 
 
 class SignupEndpointTests(APITestCase):
+    def setUp(self):
+        patcher = patch("apps.accounts.throttles._check_rate_limit", return_value=(True, 0))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_signup_rejects_mismatched_passwords(self):
         response = self.client.post(
             reverse("accounts:signup"),
@@ -60,6 +65,11 @@ class SignupEndpointTests(APITestCase):
 
 
 class AuthenticationEndpointTests(APITestCase):
+    def setUp(self):
+        patcher = patch("apps.accounts.throttles._check_rate_limit", return_value=(True, 0))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     @patch("apps.accounts.views.login_service")
     def test_login_normalizes_email(self, login_service):
         login_service.return_value = {
