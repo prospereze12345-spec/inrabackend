@@ -1,74 +1,57 @@
 # INRA Studio Backend
 
-Django REST API for INRA Studio, an AI-assisted campaign-generation product for product sellers.
+This repository contains the Django REST API used by [INRA Studio](https://inrastudio.vercel.app). The frontend is maintained separately in [INRASTUDIO](https://github.com/prospereze12345-spec/INRASTUDIO).
 
-The backend manages accounts, campaign jobs, generated media, pricing, usage entitlements and payment-provider integrations. It is designed to work with the separate [Next.js frontend](https://github.com/prospereze12345-spec/INRASTUDIO).
+The API handles user accounts, campaign jobs, generated files, pricing, usage limits and payments.
 
-## Main capabilities
+## Main parts
 
-- Account registration, login, verification and JWT-based API authentication.
-- Campaign creation, status tracking and result retrieval.
-- Asynchronous campaign processing with QStash-backed webhook/retry handling.
-- Flyer, image and video asset storage using configured media providers.
-- Caption and flyer data returned through campaign result endpoints.
-- Pricing plans, usage entitlements and generation-usage tracking.
-- Payment initiation, verification and provider webhook handling.
-- Recent-campaign retrieval scoped to the authenticated user.
+- `accounts`: registration, login and account-related endpoints.
+- `ai_studio`: campaign creation, job status and generated results.
+- `pricing`: plans, usage and payment-related services.
 
-## Architecture
+Campaign generation runs as an asynchronous job. The API creates the job, processes it through the configured services and makes the result available to the frontend. QStash is used for callback and retry-related work.
 
-```text
-Next.js frontend
-      |
-      | authenticated REST requests
-      v
-Django REST Framework
-      |
-      +--> accounts
-      +--> ai_studio
-      |      +--> campaign/job lifecycle
-      |      +--> AI and media-processing services
-      |      +--> QStash callbacks and retries
-      |
-      +--> pricing
-             +--> plans and entitlements
-             +--> usage tracking
-             +--> payment-provider services
-
-External integrations are configured through environment variables:
-database, Redis, QStash, media storage, AI providers and payment providers.
-```
-
-## Technology
+## Stack
 
 - Python 3.12
 - Django 5.2
 - Django REST Framework
 - Simple JWT
-- PostgreSQL through `dj-database-url` (SQLite is the local default in settings)
-- Redis / django-redis
-- QStash for asynchronous webhook delivery and retries
-- Cloudinary storage
+- PostgreSQL in deployed environments; SQLite can be used for local development
+- Redis and QStash
+- Cloudinary
 - Gemini and Groq integrations
-- Docker and GitHub Actions for the video-rendering workflow
 
-## Local development
+## Local setup
 
-Create and activate a virtual environment, then install dependencies:
+Create a virtual environment and install the requirements:
 
 ```bash
 python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS / Linux
-# source .venv/bin/activate
+```
 
+On Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+On macOS or Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-Configure the environment variables required by the services you intend to run. The settings module reads configuration for Django, the database, frontend/site URLs, Cloudinary, email, Redis, QStash, AI providers, payment providers and the video-render callback integration. Do not commit real credentials.
+Set the environment variables for the services you need. The full application uses configuration for Django, the database, email, media storage, Redis, QStash, AI providers, payments and the frontend URL. Keep real credentials out of the repository.
 
-Then run:
+Run the checks and start the server:
 
 ```bash
 python manage.py check
@@ -76,17 +59,12 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-The API is served locally at http://127.0.0.1:8000/.
+The local API is available at http://127.0.0.1:8000/.
 
-## Important configuration
+## Deployment notes
 
-Production deployments must explicitly set `DEBUG=False`, a strong unique `SECRET_KEY`, and the correct `ALLOWED_HOSTS`. Configure provider credentials as deployment secrets, not in source files. Review the production security settings before deploying a new environment.
+Set `DEBUG=False`, use a unique secret key and configure `ALLOWED_HOSTS` for the deployed domains. Add provider credentials through the hosting platform's environment settings, not in source code.
 
-## Related project
+## Frontend
 
 - [INRA Studio frontend](https://github.com/prospereze12345-spec/INRASTUDIO)
-- [Live application](https://inrastudio.vercel.app)
-
-## Testing
-
-The repository's automated test coverage is not yet described here. Add tests for account verification, job ownership/isolation, retry/idempotency behaviour, payment webhooks, usage entitlement concurrency and campaign result access before treating these flows as fully covered.
